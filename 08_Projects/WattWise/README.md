@@ -2,11 +2,11 @@
 
 Forecasts household appliance energy use for the next 10 minutes. The full design is in [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
-**Progress:** Phase 3 (the API with the trained model) is built and awaiting review. There is no frontend yet.
+**Progress:** Phase 5 (full-stack integration) is done and awaiting review.
 
 ## Setup
 
-Requires Python 3.13 and a running PostgreSQL (developed on 18). Run these from the `WattWise` folder.
+Requires Python 3.13, Node 24 and a running PostgreSQL (developed on 18). Run these from the `WattWise` folder.
 
 ```bash
 python3 -m venv .venv
@@ -60,7 +60,22 @@ alembic -c backend/alembic.ini upgrade head
 python backend/scripts/load_readings.py
 ```
 
-Register the trained models (run `python -m wattwise_ml.train` first on a new machine, because saved models are not committed):
+## Train the models
+
+```bash
+python -m wattwise_ml.train
+```
+
+Saved models are not committed, so a new machine has to train once. This takes about 4 minutes on the development Mac. It tunes the nine algorithms, selects one, scores the test period and writes:
+
+- `reports/<run_id>/report.json`: metrics, settings and the reason for the selection (committed)
+- `artifacts/<run_id>/`: saved models and their checksums (not committed, rebuild with the command above)
+
+Add `--quick --output-root <temporary folder>` to check the wiring without scoring the test period.
+
+## Register the models
+
+After training:
 
 ```bash
 python backend/scripts/register_models.py
@@ -80,6 +95,20 @@ A forecast takes the six previous readings in Wh, most recent first:
 curl -H 'Content-Type: application/json' -d '{"readings":[60,50,50,40,50,60],"target_time":"2027-01-02T10:00:00"}' http://localhost:8000/api/v1/predictions
 ```
 
+## Run the web interface
+
+Keep the API running, and in a second terminal:
+
+```bash
+npm --prefix frontend install
+```
+
+```bash
+npm --prefix frontend run dev
+```
+
+Open <http://localhost:5173>. The pages are Dashboard, Predict, Model comparison, History and Model information.
+
 ## Run the tests
 
 ```bash
@@ -90,20 +119,11 @@ pytest ml
 pytest backend
 ```
 
-The backend tests **erase** the database named by the `TEST_DATABASE_URL` environment variable (default `wattwise_test`). They refuse any name that does not end in `_test`.
-
-## Train the models
-
 ```bash
-python -m wattwise_ml.train
+npm --prefix frontend test
 ```
 
-Takes about 4 minutes on the development Mac. It tunes the nine algorithms, selects one, scores the test period and writes:
-
-- `reports/<run_id>/report.json`: metrics, settings and the reason for the selection (committed)
-- `artifacts/<run_id>/`: saved models and their checksums (not committed, rebuild with the command above)
-
-Add `--quick --output-root <temporary folder>` to check the wiring without scoring the test period.
+The backend tests **erase** the database named by the `TEST_DATABASE_URL` environment variable (default `wattwise_test`). They refuse any name that does not end in `_test`.
 
 ## Open the notebooks
 

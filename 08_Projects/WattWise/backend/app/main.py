@@ -32,13 +32,14 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="WattWise API", version="0.1.0", lifespan=lifespan)
     app.state.model_store = ModelStore(settings.model_artifact_dir)
+    # Before CORS, so that CORS wraps the error replies too.
+    register_error_handlers(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
-    register_error_handlers(app)
     app.include_router(router)
     return app
 

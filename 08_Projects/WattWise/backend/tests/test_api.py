@@ -1,5 +1,5 @@
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.db.session import get_session
@@ -79,3 +79,35 @@ def test_database_failure_is_a_503_without_details(app):
 
     assert response.status_code == 503
     assert response.json()["error"]["message"] == "The database is not available."
+
+
+ORIGIN = {"Origin": "http://localhost:5173"}
+
+
+def test_server_errors_can_be_read_by_the_web_page(app):
+    @app.get("/test-only/crash")
+    def crash():
+        raise RuntimeError("secret internal detail")
+
+    response = TestClient(app, raise_server_exceptions=False).get(
+        "/test-only/crash", headers=ORIGIN
+    )
+
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == ORIGIN["Origin"]
+    assert "secret" not in response.text
+
+
+def test_a_database_without_tables_says_how_to_fix_it(client, session):
+    # Rolled back with the rest of the test.
+    session.execute(text("DROP TABLE predictions, models, training_runs, energy_readings"))
+    session.commit()
+
+    health = client.get("/api/v1/health")
+    assert health.json()["database"] == "unavailable"
+
+    session.rollback()
+    response = client.get("/api/v1/models", headers=ORIGIN)
+    assert response.status_code == 503
+    assert "migrations" in response.json()["error"]["message"]
+    assert response.headers["access-control-allow-origin"] == ORIGIN["Origin"]

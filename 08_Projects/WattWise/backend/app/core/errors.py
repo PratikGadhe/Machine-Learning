@@ -8,7 +8,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import OperationalError
+from psycopg.errors import UndefinedTable
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException
 
 from app.services.errors import NotFound, Unavailable
@@ -52,8 +53,20 @@ def register_error_handlers(app: FastAPI) -> None:
         logger.error("Database error on %s", request.url.path, exc_info=error)
         return _response(503, "unavailable", "The database is not available.")
 
-    @app.exception_handler(Exception)
-    async def unexpected(request: Request, error: Exception):
-        # The cause goes to the server log, never to the client.
-        logger.error("Unhandled error on %s", request.url.path, exc_info=error)
-        return _response(500, "internal_error", "Something went wrong on the server.")
+    # A middleware, not an exception handler: Starlette runs a catch-all handler
+    # outside CORS, so the browser could not read the reply and the page would
+    # say the API cannot be reached. Call this before adding CORSMiddleware.
+    @app.middleware("http")
+    async def unexpected(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception as error:
+            # The cause goes to the server log, never to the client.
+            logger.error("Unhandled error on %s", request.url.path, exc_info=error)
+            if isinstance(error, ProgrammingError) and isinstance(
+                error.orig, UndefinedTable
+            ):
+                message = "The database is not set up. Run the migrations."
+                return _response(503, "unavailable", message)
+            message = "Something went wrong on the server."
+            return _response(500, "internal_error", message)
