@@ -2,7 +2,7 @@
 
 **Intelligent Energy Consumption Prediction System**
 
-**Status:** Approved on 2 January 2027. Phase 0 is frozen.
+**Status:** Approved on 2 January 2027. Phase 0 is frozen. Phases 1 to 6 are built; Phase 6 awaits review.
 **Date:** 2 January 2027
 
 ---

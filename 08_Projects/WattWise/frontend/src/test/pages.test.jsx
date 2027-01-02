@@ -118,6 +118,19 @@ describe('Predict', () => {
   })
 })
 
+describe('Predict while a request is running', () => {
+  it('locks the inputs so the result matches them', async () => {
+    fakeApi()
+    const user = userEvent.setup()
+    renderAt('/predict')
+    const inputs = await fillReadings(user)
+    globalThis.fetch = () => new Promise(() => {}) // never answers
+    await user.click(screen.getByRole('button', { name: 'Forecast' }))
+    expect(inputs[0]).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Load readings' })).toBeDisabled()
+  })
+})
+
 describe('Model comparison', () => {
   it('marks the selected model and lists the baseline', async () => {
     fakeApi()

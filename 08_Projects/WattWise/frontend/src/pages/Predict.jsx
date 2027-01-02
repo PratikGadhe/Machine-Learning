@@ -86,7 +86,7 @@ function Form({ rules, range }) {
   return (
     <>
       <Card title="Load from history" note="Fill the form from a moment in the 2016 dataset and compare with what was measured.">
-        <div className="flex flex-wrap items-end gap-3">
+        <fieldset disabled={busy} className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
             <span className="mb-1 block font-medium">Moment in the dataset</span>
             <input
@@ -99,51 +99,54 @@ function Form({ rules, range }) {
               onChange={(e) => setHistoryTime(e.target.value)}
             />
           </label>
-          <button type="button" className="button-secondary" onClick={loadHistory} disabled={busy || !historyTime}>
+          <button type="button" className="button-secondary" onClick={loadHistory} disabled={!historyTime}>
             Load readings
           </button>
-        </div>
+        </fieldset>
       </Card>
 
       <Card title="Readings" note={`Appliance energy in ${rules.unit} for each of the previous ${rules.readings} ten-minute intervals.`}>
-        <form onSubmit={submit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {readings.map((value, i) => (
-              <label key={i} className="text-sm">
-                <span className="mb-1 block font-medium">{ago(i)}</span>
-                <input
-                  type="number"
-                  className="input"
-                  required
-                  min={rules.minimum_wh}
-                  max={rules.maximum_wh}
-                  step="any"
-                  value={value}
-                  onChange={(e) => {
-                    setReadings(readings.map((r, j) => (j === i ? e.target.value : r)))
-                    changed()
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-          <label className="block text-sm sm:w-64">
-            <span className="mb-1 block font-medium">Forecast for</span>
-            <input
-              type="datetime-local"
-              className="input"
-              required
-              step="600"
-              value={targetTime}
-              onChange={(e) => {
-                setTargetTime(e.target.value)
-                changed()
-              }}
-            />
-          </label>
-          <button type="submit" className="button" disabled={busy}>
-            {busy ? 'Working…' : 'Forecast'}
-          </button>
+        <form onSubmit={submit}>
+          {/* Locked while a request runs, so a result always matches the inputs. */}
+          <fieldset disabled={busy} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {readings.map((value, i) => (
+                <label key={i} className="text-sm">
+                  <span className="mb-1 block font-medium">{ago(i)}</span>
+                  <input
+                    type="number"
+                    className="input"
+                    required
+                    min={rules.minimum_wh}
+                    max={rules.maximum_wh}
+                    step="any"
+                    value={value}
+                    onChange={(e) => {
+                      setReadings(readings.map((r, j) => (j === i ? e.target.value : r)))
+                      changed()
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+            <label className="block text-sm sm:w-64">
+              <span className="mb-1 block font-medium">Forecast for</span>
+              <input
+                type="datetime-local"
+                className="input"
+                required
+                step="600"
+                value={targetTime}
+                onChange={(e) => {
+                  setTargetTime(e.target.value)
+                  changed()
+                }}
+              />
+            </label>
+            <button type="submit" className="button">
+              {busy ? 'Working…' : 'Forecast'}
+            </button>
+          </fieldset>
         </form>
       </Card>
 

@@ -15,3 +15,5 @@ frontend/dist/
 
 # Local editor and preview settings
 .claude/
+frontend/test-results/
+frontend/playwright-report/
